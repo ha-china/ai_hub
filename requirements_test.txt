@@ -4,9 +4,9 @@
 # Some tests use pytest.importorskip("homeassistant") and are skipped
 # automatically when Home Assistant is not installed. To run those locally,
 # additionally install homeassistant (Linux/macOS only).
-pytest==8.3.4
+pytest==9.0.3
 pytest-asyncio==1.3.0
 pytest-timeout==2.4.0
 pytest-cov==6.0.0
 pytest-mock==3.14.0
-aiohttp==3.14.1
+aiohttp==3.14.4
