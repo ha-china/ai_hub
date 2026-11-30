@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Mark and close stale issues
-        uses: actions/stale@v10
+        uses: actions/stale@v11
         with:
           stale-issue-message: "This issue has had no updates for 30 days and is now closed automatically. Comment here if you still need help and we can reopen it."
           close-issue-message: "Closed due to inactivity for 30 days."
