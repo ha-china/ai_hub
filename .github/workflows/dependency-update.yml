@@ -1,0 +1,27 @@
+name: Dependency update
+
+# Checks PyPI for newer versions of the packages pinned in
+# custom_components/ai_hub/manifest.json and opens one PR per update,
+# keeping manifest.json and requirements.txt in sync automatically.
+# Dependabot ignores edge-tts for this reason (see dependabot.yml).
+
+on:
+  schedule:
+    - cron: "0 3 * * 1" # every Monday 03:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  pypi-updates:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Check PyPI for newer manifest requirements
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python .github/scripts/check_pypi_updates.py

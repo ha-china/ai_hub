@@ -17,3 +17,7 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    ignore:
+      # edge-tts is managed by .github/workflows/dependency-update.yml so
+      # that manifest.json and requirements.txt are bumped in the same PR.
+      - dependency-name: "edge-tts"
