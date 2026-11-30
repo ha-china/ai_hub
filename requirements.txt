@@ -7,4 +7,4 @@
 # IMPORTANT: when a Dependabot PR bumps a version here, the "requirements"
 # field in custom_components/ai_hub/manifest.json MUST be updated to match
 # in the same change. The manifest is what Home Assistant actually installs.
-edge-tts==7.3.0
+edge-tts==7.3.1
