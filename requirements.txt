@@ -1,0 +1,10 @@
+# Runtime dependency mirror of custom_components/ai_hub/manifest.json.
+#
+# This file exists only so Dependabot (and GitHub's dependency graph) can
+# track version updates and security alerts: GitHub does not parse HA's
+# manifest.json format.
+#
+# IMPORTANT: when a Dependabot PR bumps a version here, the "requirements"
+# field in custom_components/ai_hub/manifest.json MUST be updated to match
+# in the same change. The manifest is what Home Assistant actually installs.
+edge-tts==7.3.0

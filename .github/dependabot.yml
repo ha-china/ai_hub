@@ -1,0 +1,19 @@
+# Dependabot version updates.
+# Note: Home Assistant manifest.json (custom_components/ai_hub/manifest.json)
+# is NOT parsed by GitHub's dependency graph. The runtime dependency
+# (edge-tts) is mirrored in requirements.txt so Dependabot can track it.
+version: 2
+updates:
+  # GitHub Actions used in .github/workflows/
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+
+  # Python dependencies: requirements.txt (runtime mirror) and
+  # requirements_test.txt (test suite) in the repo root
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
