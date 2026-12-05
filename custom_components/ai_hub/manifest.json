@@ -12,5 +12,5 @@
   "issue_tracker": "https://github.com/ha-china/ai_hub/issues",
   "loggers": ["edge_tts"],
   "requirements": ["edge-tts==7.4.1"],
-  "version": "2026.11.0"
+  "version": "2026.12.0"
 }
