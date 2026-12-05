@@ -2,12 +2,15 @@
   "domain": "ai_hub",
   "name": "AI Hub",
   "after_dependencies": ["assist_pipeline", "intent", "intent_script", "recorder"],
+  "categories": ["ai_voice.voice_assistants", "ai_voice.speech", "ai_voice.image_recognition"],
   "codeowners": ["@ha-china"],
   "config_flow": true,
+  "connectivity": ["cloud"],
   "documentation": "https://github.com/ha-china/ai_hub",
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/ha-china/ai_hub/issues",
+  "loggers": ["edge_tts"],
   "requirements": ["edge-tts==7.4.1"],
   "version": "2026.11.0"
 }
