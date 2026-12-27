@@ -97,3 +97,45 @@ async def test_empty_image_content_is_rejected(monkeypatch):
     with pytest.raises(ServiceValidationError) as excinfo:
         await load_image_from_camera(_make_hass(), "camera.front_door")
     assert excinfo.value.translation_key == "image_camera_unavailable"
+
+
+class TestExtractGeneratedImagePayload:
+    """Both SiliconFlow (images) and OpenAI-compatible (data) response shapes."""
+
+    def test_siliconflow_images_with_url(self):
+        from custom_components.ai_hub.services_lib.image_utils import (
+            extract_generated_image_payload,
+        )
+
+        payload = extract_generated_image_payload(
+            {"images": [{"url": "https://cdn.example.com/img.jpg"}], "seed": 1}
+        )
+        assert payload == {"url": "https://cdn.example.com/img.jpg"}
+
+    def test_openai_data_with_url(self):
+        from custom_components.ai_hub.services_lib.image_utils import (
+            extract_generated_image_payload,
+        )
+
+        payload = extract_generated_image_payload(
+            {"data": [{"url": "https://cdn.example.com/img.jpg"}]}
+        )
+        assert payload == {"url": "https://cdn.example.com/img.jpg"}
+
+    def test_openai_data_with_b64(self):
+        from custom_components.ai_hub.services_lib.image_utils import (
+            extract_generated_image_payload,
+        )
+
+        payload = extract_generated_image_payload({"data": [{"b64_json": "abcd"}]})
+        assert payload == {"image_base64": "abcd"}
+
+    def test_missing_payload_raises(self):
+        from homeassistant.exceptions import HomeAssistantError
+
+        from custom_components.ai_hub.services_lib.image_utils import (
+            extract_generated_image_payload,
+        )
+
+        with pytest.raises(HomeAssistantError):
+            extract_generated_image_payload({"timings": {"inference": 0.1}})

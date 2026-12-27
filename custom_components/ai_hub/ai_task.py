@@ -209,7 +209,10 @@ class AIHubTaskEntity(
         request_params = {
             "model": image_model,
             "prompt": user_message.content,
-            "size": "1024x1024",  # Default size, AI Hub supports various sizes
+            # SiliconFlow's official contract is image_size; size is kept for
+            # OpenAI-compatible gateways.
+            "image_size": "1024x1024",
+            "size": "1024x1024",
         }
 
         _LOGGER.info("Generating image with model: %s, prompt: %s", image_model, user_message.content[:100])

@@ -11,32 +11,32 @@ from ..consts import DOMAIN
 
 
 def extract_generated_image_payload(result: dict[str, Any]) -> dict[str, str]:
-    """Extract the first generated image payload from an API response."""
-    data = result.get("data")
-    if not isinstance(data, list) or not data:
-        raise HomeAssistantError(
-            translation_domain=DOMAIN,
-            translation_key="image_response_missing_data",
-        )
+    """Extract the first generated image payload from an API response.
 
-    image_data = data[0]
-    if not isinstance(image_data, dict):
-        raise HomeAssistantError(
-            translation_domain=DOMAIN,
-            translation_key="image_response_invalid_data",
-        )
+    Two response shapes are supported:
+    - SiliconFlow official contract: {"images": [{"url": ...}]}
+    - OpenAI-compatible contract:  {"data": [{"url"|"b64_json": ...}]}
+    """
+    for key in ("images", "data"):
+        items = result.get(key)
+        if not isinstance(items, list) or not items:
+            continue
 
-    image_url = image_data.get("url")
-    if isinstance(image_url, str) and image_url:
-        return {"url": image_url}
+        image_data = items[0]
+        if not isinstance(image_data, dict):
+            continue
 
-    b64_json = image_data.get("b64_json")
-    if isinstance(b64_json, str) and b64_json:
-        return {"image_base64": b64_json}
+        image_url = image_data.get("url")
+        if isinstance(image_url, str) and image_url:
+            return {"url": image_url}
+
+        b64_json = image_data.get("b64_json")
+        if isinstance(b64_json, str) and b64_json:
+            return {"image_base64": b64_json}
 
     raise HomeAssistantError(
         translation_domain=DOMAIN,
-        translation_key="image_response_missing_payload",
+        translation_key="image_response_missing_data",
     )
 
 

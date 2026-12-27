@@ -321,9 +321,13 @@ async def handle_generate_image(
             "Content-Type": "application/json",
         }
 
-        payload = {"model": model, "prompt": prompt, "size": size}
-        # OpenAI-compatible image APIs default to b64_json when omitted;
-        # request a download URL so consumers always get a usable link.
+        payload = {"model": model, "prompt": prompt}
+        # SiliconFlow's official contract uses image_size (WxH enum) and
+        # ignores unknown fields; OpenAI-compatible gateways use size and
+        # default to b64_json unless told otherwise. Send all three so both
+        # backend styles honor the request.
+        payload["image_size"] = size
+        payload["size"] = size
         payload["response_format"] = "url"
 
         async with aiohttp.ClientSession() as session:
