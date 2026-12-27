@@ -82,9 +82,10 @@ class TestAIHubConversationAgent:
 
         agent = AIHubConversationAgent(mock_config_entry, subentry)
 
-        assert agent._attr_supported_languages == "*"
+        assert agent.supported_languages == "*"
         assert agent._attr_supports_streaming is True
-        assert agent.entity_id == "conversation.ai_hub_ai_hub_conversation"
+        # entity_id is assigned by the entity platform during registration
+        assert agent.entity_id is None
 
     def test_supported_languages(self, mock_hass, mock_config_entry):
         """Test supported languages property."""
@@ -151,10 +152,13 @@ class TestAIHubConversationAgent:
         user_input.language = "zh-CN"
         user_input.conversation_id = "conv-action-1"
 
-        chat_log = MagicMock()
-        chat_log.content = []
-        chat_log.conversation_id = "conv-action-1"
-        chat_log.async_add_assistant_content_without_tools = MagicMock()
+        # Real ChatLog: the flow copies it via dataclasses.replace and reads
+        # content[-1], so a MagicMock would explode inside the try block.
+        chat_log = conversation.ChatLog(
+            mock_hass,
+            "conv-action-1",
+            content=[conversation.UserContent(content="打开客厅灯")],
+        )
 
         ha_response = MagicMock()
         ha_response.response_type = conversation.intent.IntentResponseType.ACTION_DONE
@@ -170,14 +174,17 @@ class TestAIHubConversationAgent:
             "homeassistant.components.conversation.async_handle_intents",
             AsyncMock(return_value=ha_response),
         ):
+            # The handler import happens inside the function, so patch the
+            # source module, not the consumer.
             with patch(
-                "custom_components.ai_hub.conversation.get_global_intent_handler",
+                "custom_components.ai_hub.intents.get_global_intent_handler",
                 return_value=None,
-                create=True,
             ):
                 result = await agent._async_handle_local_and_builtin_intents(user_input, chat_log)
 
         assert result is not None
+        assert result.response is ha_response
+        assert result.conversation_id == "conv-action-1"
         assert result.response is ha_response
 
     @pytest.mark.asyncio
@@ -263,8 +270,10 @@ class TestAIHubConversationAgent:
         intent_handler.handle.assert_not_awaited()
 
     @pytest.mark.asyncio
-    async def test_sentence_matched_local_intent_runs_before_ha_query_response(self, mock_hass, mock_config_entry):
-        """Strict local sentence matches should not be swallowed by HA query replies."""
+    async def test_query_answer_without_outcome_skips_local_sentence_fallback(self, mock_hass, mock_config_entry):
+        """Query answers without explicit outcomes deliberately skip the local
+        sentence fallback (commit 8baf449): HA query replies must not be
+        overridden by local sentence matches."""
         subentry = list(mock_config_entry.subentries.values())[0]
         agent = AIHubConversationAgent(mock_config_entry, subentry)
         agent.hass = mock_hass
@@ -274,15 +283,10 @@ class TestAIHubConversationAgent:
         user_input.language = "zh-CN"
         user_input.conversation_id = "conv-local-sentence-1"
 
-        chat_log = MagicMock()
-        chat_log.content = []
-        chat_log.conversation_id = "conv-local-sentence-1"
-        chat_log.async_add_assistant_content_without_tools = MagicMock()
-
-        local_result = create_intent_result(
-            "zh-CN",
-            "已打开书房灯",
-            success_results=[{"type": "entity", "name": "书房灯", "id": "light.study"}],
+        chat_log = conversation.ChatLog(
+            mock_hass,
+            "conv-local-sentence-1",
+            content=[conversation.UserContent(content="打开书房灯")],
         )
 
         ha_response = MagicMock()
@@ -292,50 +296,26 @@ class TestAIHubConversationAgent:
         ha_response.data = {"targets": [], "success": [], "failed": []}
 
         intent_handler = MagicMock()
+        # Even a strict sentence match is ignored for query answers.
         intent_handler.matches_sentence_template.return_value = True
-        intent_handler.handle = AsyncMock(return_value=local_result)
 
         with patch(
             "homeassistant.components.conversation.async_handle_intents",
             AsyncMock(return_value=ha_response),
-        ) as ha_handle:
+        ):
             with patch(
-                "custom_components.ai_hub.conversation.get_global_intent_handler",
+                "custom_components.ai_hub.intents.get_global_intent_handler",
                 return_value=intent_handler,
-                create=True,
             ):
                 result = await agent._async_handle_local_and_builtin_intents(user_input, chat_log)
 
-        assert result is not None
-        assert result.response is local_result["response"]
-        intent_handler.handle.assert_awaited_once_with("打开书房灯", "zh-CN")
-        ha_handle.assert_not_awaited()
-
-    def test_extract_automation_description(self, mock_hass, mock_config_entry):
-        """Test automation description extraction."""
-        subentry = list(mock_config_entry.subentries.values())[0]
-        agent = AIHubConversationAgent(mock_config_entry, subentry)
-
-        # Test with automation keyword
-        result = agent._extract_automation_description("帮我创建一个自动化，每天早上8点打开灯")
-        assert result == "，每天早上8点打开灯"
-
-        # Test without automation keyword
-        result = agent._extract_automation_description("打开客厅的灯")
         assert result is None
+        intent_handler.handle.assert_not_awaited()
 
-        # Test with short description
-        result = agent._extract_automation_description("创建自动化")
-        assert result is None
-
-    def test_is_all_device_operation(self, mock_hass, mock_config_entry):
-        """Test all device operation detection."""
-        subentry = list(mock_config_entry.subentries.values())[0]
-        agent = AIHubConversationAgent(mock_config_entry, subentry)
-
-        assert agent._is_all_device_operation({"text": "打开所有设备"}) is True
-        assert agent._is_all_device_operation({"text": "关闭全部灯"}) is True
-        assert agent._is_all_device_operation({"text": "打开客厅灯"}) is False
+    # NOTE: tests for the removed _extract_automation_description /
+    # _is_all_device_operation helpers were dropped together with the helpers
+    # themselves (upstream commit 25db20c, "clean up local assist fallback
+    # lifecycle"); no equivalent logic remains in the component.
 
 
 class TestIntentConfigCache:
@@ -474,7 +454,7 @@ class TestProviderStreamRobustness:
 
         request = provider._build_request(
             [
-                MagicMock(role="system", content="system prompt", tool_calls=None, tool_call_id=None, tool_name=None),
+                MagicMock(role="system", content="system prompt", tool_calls=None, tool_call_id=None, tool_name=None, reasoning_content=None),
                 MagicMock(
                     role="assistant",
                     content="正在处理",
@@ -519,8 +499,8 @@ class TestProviderStreamRobustness:
 
         request = provider._build_request(
             [
-                MagicMock(role="system", content="system prompt", tool_calls=None, tool_call_id=None, tool_name=None),
-                MagicMock(role="user", content="hi", tool_calls=None, tool_call_id=None, tool_name=None),
+                MagicMock(role="system", content="system prompt", tool_calls=None, tool_call_id=None, tool_name=None, reasoning_content=None),
+                MagicMock(role="user", content="hi", tool_calls=None, tool_call_id=None, tool_name=None, reasoning_content=None),
             ],
             stream=False,
         )
@@ -553,7 +533,7 @@ class TestProviderStreamRobustness:
             chunks = [
                 chunk
                 async for chunk in provider.complete_stream(
-                    [MagicMock(role="user", content="hi", tool_calls=None, tool_call_id=None, tool_name=None)]
+                    [MagicMock(role="user", content="hi", tool_calls=None, tool_call_id=None, tool_name=None, reasoning_content=None)]
                 )
             ]
 
@@ -571,7 +551,7 @@ class TestProviderStreamRobustness:
 
         request = provider._build_request(
             [
-                MagicMock(role="system", content="system prompt", tool_calls=None, tool_call_id=None, tool_name=None),
+                MagicMock(role="system", content="system prompt", tool_calls=None, tool_call_id=None, tool_name=None, reasoning_content=None),
                 MagicMock(
                     role="assistant",
                     content="正在处理",
@@ -628,7 +608,7 @@ class TestProviderStreamRobustness:
             chunks = [
                 chunk
                 async for chunk in provider.complete_stream(
-                    [MagicMock(role="user", content="hi", tool_calls=None, tool_call_id=None, tool_name=None)]
+                    [MagicMock(role="user", content="hi", tool_calls=None, tool_call_id=None, tool_name=None, reasoning_content=None)]
                 )
             ]
 
@@ -657,7 +637,7 @@ class TestProviderStreamRobustness:
             chunks = [
                 chunk
                 async for chunk in provider.complete_stream(
-                    [MagicMock(role="user", content="hi", tool_calls=None, tool_call_id=None, tool_name=None)]
+                    [MagicMock(role="user", content="hi", tool_calls=None, tool_call_id=None, tool_name=None, reasoning_content=None)]
                 )
             ]
 

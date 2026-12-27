@@ -38,6 +38,9 @@ from custom_components.ai_hub.services import (
 def mock_hass():
     """Create a mock Home Assistant instance."""
     hass = MagicMock(spec=HomeAssistant)
+    # config is an instance attribute set in HomeAssistant.__init__, which
+    # spec'd mocks reject; replace it with a plain mock.
+    hass.config = MagicMock()
     hass.services = MagicMock()
     hass.services.async_register = MagicMock()
     hass.services.async_remove = MagicMock()
