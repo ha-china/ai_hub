@@ -49,3 +49,6 @@ Thumbs.db
 
 # 参考项目（不提交）
 hass-edge-tts/
+
+# Local working notes (not for repo)
+TODO_LOCAL_FIXES.md
