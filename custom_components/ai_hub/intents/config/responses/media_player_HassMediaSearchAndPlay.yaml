@@ -1,5 +1,5 @@
 language: "zh-CN"
 responses:
   intents:
-    MassPlayMediaAssist:
+    HassMediaSearchAndPlay:
       default: "正在播放{{ slots.media_query }}"

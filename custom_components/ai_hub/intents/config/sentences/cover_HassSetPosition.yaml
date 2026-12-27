@@ -51,12 +51,11 @@ local_intents:
       success_cover_position: "已将{area}{device}位置调至{position}%"
 
 intents:
-  HassCoverSetPosition:
+  HassSetPosition:
     use_home_assistant: true
     data:
       - sentences:
           - "[<let>] <action_verbs>[<area>](窗帘|百叶|遮阳帘){name}[<aux_words>]{position}"
-          - "[<let>][<area>](窗帘|百叶|遮阳帘){name}{position}"
           - "[<let>][<area>](窗帘|百叶|遮阳帘){name}{position}"
           - "[<let>][<area>](窗帘|百叶|遮阳帘){name}<action_verbs>"
         requires_context:

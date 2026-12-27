@@ -73,7 +73,7 @@ local_intents:
       success_media_play: "已在{area}{device}播放{query}"
 
 intents:
-  MassPlayMediaAssist:
+  HassMediaSearchAndPlay:
     use_home_assistant: true
     data:
       - sentences:

@@ -1,5 +1,5 @@
 language: "zh-CN"
 responses:
   intents:
-    HassMediaUnmute:
+    HassMediaPlayerUnmute:
       default: "已取消{{ slots.name }}静音"

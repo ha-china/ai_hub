@@ -289,6 +289,28 @@
         }
       }
     },
+    "translate_blueprints": {
+      "name": "Blueprint Translation",
+      "description": "Translate Home Assistant Blueprint file interface from English to Chinese",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config Entry",
+          "description": "Specify which AI Hub config entry ID to use; recommended when multiple entries exist"
+        },
+        "list_blueprints": {
+          "name": "List Blueprints",
+          "description": "Only list imported Blueprint files and their translation status, do not execute translation operation"
+        },
+        "target_blueprint": {
+          "name": "Target Blueprint",
+          "description": "Specify the Blueprint file name to translate (without extension), leave empty to translate all Blueprints"
+        },
+        "retranslate": {
+          "name": "Retranslate",
+          "description": "Force re-translation and overwrite existing translations regardless of whether Chinese translation file exists"
+        }
+      }
+    },
     "translate_components": {
       "name": "Integration Translation",
       "description": "Automatically translate Home Assistant integration English to Chinese",

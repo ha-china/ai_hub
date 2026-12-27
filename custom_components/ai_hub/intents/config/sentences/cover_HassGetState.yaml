@@ -23,7 +23,7 @@ lists:
         out: "garage"
 
 intents:
-  HassCoverGetState:
+  HassGetState:
     use_home_assistant: true
     data:
       - sentences:

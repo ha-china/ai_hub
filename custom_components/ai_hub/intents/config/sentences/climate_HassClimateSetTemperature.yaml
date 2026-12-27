@@ -69,20 +69,6 @@ intents:
           temperature: { type: number }
           domain: "climate"
 
-  HassClimateSetMode:
-    use_home_assistant: true
-    data:
-      - sentences:
-          - "[<let>] <action_verbs>{name}[<aux_words>]{mode}[模式|]"
-          - "[<let>] {name}{mode}[模式|]"
-        slots:
-          name: { type: text }
-          mode:
-            type: list
-            values: [制冷, 制热, 自动, 除湿, 送风, 关闭, 停止]
-        requires_context:
-          domain: "climate"
-
   HassClimateSetFanMode:
     use_home_assistant: true
     data:
@@ -93,27 +79,5 @@ intents:
           fan_mode:
             type: list
             values: [高档, 低档, 高速, 低速, 自动高, 自动低, 强劲, 自动]
-        requires_context:
-          domain: "climate"
-
-  HassClimateSetSwingMode:
-    use_home_assistant: true
-    data:
-      - sentences:
-          - "[<let>] <action_verbs>{name}[的|]摆风[<aux_words>]{swing_mode}"
-        slots:
-          name: { type: text }
-          swing_mode: { type: text }
-        requires_context:
-          domain: "climate"
-
-  HassClimateSetHumidity:
-    use_home_assistant: true
-    data:
-      - sentences:
-          - "[<let>] <action_verbs>{name}[的|]湿度[<aux_words>]{humidity}%"
-        slots:
-          name: { type: text }
-          humidity: { type: number }
         requires_context:
           domain: "climate"

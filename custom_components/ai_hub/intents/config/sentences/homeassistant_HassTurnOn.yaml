@@ -90,3 +90,7 @@ intents:
           - "[<let>] [把]{area_names}<all>{light_names}<turn_on>"
         slots:
           domain: all
+      - sentences:
+          - "[<let>] <turn_on>{name}[场景]"
+        requires_context:
+          domain: scene

@@ -1,7 +1,7 @@
 language: "zh-CN"
 responses:
   intents:
-    HassCoverGetState:
+    HassGetState:
       one_yesno: "{{ slots.name }}是{{ state.state_with_unit }}"
       any: "{{ slots.area }}有{{ state.name }}是{{ state.state_with_unit }}"
       all: "{{ slots.area }}的所有{{ slots.name }}都是{{ state.state_with_unit }}"
