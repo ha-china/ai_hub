@@ -109,49 +109,36 @@ class TestAIHubConfigFlow:
         assert result["data_schema"] == STEP_USER_DATA_SCHEMA
 
     @pytest.mark.asyncio
-    async def test_form_success(self, flow, mock_hass):
+    async def test_form_success(self, flow):
         """Test successful form submission."""
-        with patch.object(flow, "__class__") as mock_class:
-            mock_class.VERSION = 1
+        with patch("custom_components.ai_hub.config_flow.validate_input"):
+            result = await flow.async_step_user({CONF_API_KEY: "test_api_key"})
 
-            with patch("custom_components.ai_hub.config_flow.validate_input"):
-                user_input = {
-                    CONF_API_KEY: "test_api_key",
-                }
-
-                with patch.object(flow, "async_create_entry") as mock_create:
-                    result = flow.async_step_user(user_input)
-
-                    assert result["type"] == "create_entry"
-                    assert mock_create.called
-                    assert mock_create.call_args.kwargs["data"] == user_input
-                    assert "subentries" not in mock_create.call_args.kwargs
+        assert result["type"] == "create_entry"
+        assert result["data"] == {CONF_API_KEY: "test_api_key"}
 
     @pytest.mark.asyncio
     async def test_form_success_without_api_key(self, flow):
         """Test setup can complete without a main API key."""
         with patch("custom_components.ai_hub.config_flow.validate_input") as mock_validate:
-            user_input = {CONF_API_KEY: ""}
+            result = await flow.async_step_user({CONF_API_KEY: "   "})
 
-            with patch.object(flow, "async_create_entry") as mock_create:
-                result = flow.async_step_user(user_input)
-
-                assert result["type"] == "create_entry"
-                mock_validate.assert_called_once()
-                assert mock_create.call_args.kwargs["data"] == user_input
+        assert result["type"] == "create_entry"
+        mock_validate.assert_called_once()
+        # The key is stripped before validation and persistence
+        assert result["data"] == {CONF_API_KEY: ""}
 
     @pytest.mark.asyncio
     async def test_form_invalid_auth(self, flow):
         """Test form submission with invalid auth."""
         with patch("custom_components.ai_hub.config_flow.validate_input") as mock_validate:
-            mock_validate.side_effect = ValueError("Invalid API key")
+            # validate_input signals invalid auth via ValueError("invalid_auth")
+            mock_validate.side_effect = ValueError("invalid_auth")
 
-            user_input = {CONF_API_KEY: "invalid_key"}
+            result = await flow.async_step_user({CONF_API_KEY: "invalid_key"})
 
-            result = flow.async_step_user(user_input)
-
-            assert result["type"] == "form"
-            assert result["errors"] == {"base": "invalid_auth"}
+        assert result["type"] == "form"
+        assert result["errors"] == {"base": "invalid_auth"}
 
     @pytest.mark.asyncio
     async def test_form_cannot_connect(self, flow):
@@ -160,12 +147,21 @@ class TestAIHubConfigFlow:
             import aiohttp
             mock_validate.side_effect = aiohttp.ClientError("Cannot connect")
 
-            user_input = {CONF_API_KEY: "test_key"}
+            result = await flow.async_step_user({CONF_API_KEY: "test_key"})
 
-            result = flow.async_step_user(user_input)
+        assert result["type"] == "form"
+        assert result["errors"] == {"base": "cannot_connect"}
 
-            assert result["type"] == "form"
-            assert result["errors"] == {"base": "cannot_connect"}
+    @pytest.mark.asyncio
+    async def test_form_cannot_connect_with_detail(self, flow):
+        """Connection errors carry a detail suffix; the base reason survives."""
+        with patch("custom_components.ai_hub.config_flow.validate_input") as mock_validate:
+            mock_validate.side_effect = ValueError("cannot_connect:connection refused")
+
+            result = await flow.async_step_user({CONF_API_KEY: "test_key"})
+
+        assert result["type"] == "form"
+        assert result["errors"] == {"base": "cannot_connect"}
 
     def test_get_supported_subentry_types(self, flow):
         """Test getting supported subentry types."""
@@ -233,7 +229,7 @@ class TestAIHubSubentryFlowHandler:
 
     @pytest.mark.asyncio
     async def test_conversation_subentry_with_recommended_mode(self, subentry_flow):
-        """Test conversation subentry in recommended mode."""
+        """First submission in recommended mode re-renders to load chat models."""
         subentry_flow.options = RECOMMENDED_CONVERSATION_OPTIONS.copy()
         subentry_flow.last_rendered_recommended = True
 
@@ -241,7 +237,8 @@ class TestAIHubSubentryFlowHandler:
             with patch.object(AIHubSubentryFlowHandler, "_subentry_type", new_callable=PropertyMock, return_value="conversation"):
                 result = await subentry_flow.async_step_init({CONF_RECOMMENDED: True})
 
-        assert result["type"] == "create_entry"
+        assert result["type"] == "form"
+        assert result["step_id"] == "init"
 
     @pytest.mark.asyncio
     async def test_tts_subentry(self, subentry_flow):

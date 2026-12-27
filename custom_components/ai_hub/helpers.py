@@ -17,7 +17,15 @@ def translation_placeholders(**placeholders: object) -> dict[str, str] | None:
     """Convert translation placeholders to strings for Home Assistant exceptions."""
     if not placeholders:
         return None
-    return {key: str(value) for key, value in placeholders.items()}
+    result: dict[str, str] = {}
+    for key, value in placeholders.items():
+        try:
+            result[key] = str(value)
+        except Exception:  # noqa: BLE001 - str() may require HA runtime context
+            # e.g. HomeAssistantError.__str__ needs the running hass instance;
+            # fall back to the type name so the original error still propagates.
+            result[key] = f"<{type(value).__name__}>"
+    return result
 
 
 def truncate_history(

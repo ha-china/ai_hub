@@ -121,6 +121,8 @@ class TestResolveConversationConfig:
         """Test getting config when no conversation subentry exists."""
         mock_config_entry.subentries = {}
 
+        # No conversation subentry: values fall back to defaults and the
+        # effective key falls back to entry.runtime_data.
         chat_url, model, api_key = resolve_entry_config(
             mock_config_entry,
             SUBENTRY_CONVERSATION,
@@ -128,10 +130,9 @@ class TestResolveConversationConfig:
             (CONF_CHAT_MODEL, RECOMMENDED_CHAT_MODEL),
         )
 
-        # Should fall back to the defaults
         assert chat_url is not None
         assert model == RECOMMENDED_CHAT_MODEL
-        assert api_key is None
+        assert api_key == "test_api_key_12345"
 
 
 class TestResolveImageConfig:
@@ -172,9 +173,9 @@ class TestResolveImageConfig:
             (CONF_IMAGE_URL, "https://api.siliconflow.cn/v1/images/generations"),
         )
 
-        # Should fall back to the defaults
+        # Should fall back to the defaults; key comes from entry.runtime_data.
         assert image_url is not None
-        assert api_key is None
+        assert api_key == "test_api_key_12345"
 
 
 class TestAsyncSetupServices:

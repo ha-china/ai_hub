@@ -10,11 +10,11 @@ pytest.importorskip("homeassistant")
 
 from homeassistant.components import conversation
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
-from homeassistant.core import HomeAssistant
 from homeassistant.helpers import llm
 
 from custom_components.ai_hub.conversation import AIHubConversationAgent
 from custom_components.ai_hub.entity import AIHubBaseLLMEntity
+from custom_components.ai_hub.providers import LLMConfig
 from custom_components.ai_hub.consts import (
     CONF_CHAT_MODEL,
     CONF_LLM_HASS_API,
@@ -62,7 +62,9 @@ def mock_config_entry():
 @pytest.fixture
 def mock_hass():
     """Create a mock Home Assistant instance."""
-    hass = MagicMock(spec=HomeAssistant)
+    # No spec: hass.config et al. are instance attributes set in
+    # HomeAssistant.__init__, which MagicMock(spec=HomeAssistant) rejects.
+    hass = MagicMock()
     hass.config.language = "zh-CN"
 
     # Mock the config registry
@@ -463,11 +465,11 @@ class TestProviderStreamRobustness:
     def test_openai_request_converts_context_with_tool_messages(self):
         """OpenAI-compatible requests should normalize assistant and tool context locally."""
         provider = OpenAICompatibleProvider(
-            {
-                "api_key": "test-key",
-                "model": "test-model",
-                "base_url": "https://example.com/v1",
-            }
+            LLMConfig(
+                api_key="test-key",
+                model="test-model",
+                base_url="https://example.com/v1",
+            )
         )
 
         request = provider._build_request(
@@ -508,11 +510,11 @@ class TestProviderStreamRobustness:
     def test_openai_responses_request_uses_input_items(self):
         """Responses API requests should use input/max_output_tokens payloads."""
         provider = OpenAICompatibleProvider(
-            {
-                "api_key": "test-key",
-                "model": "test-model",
-                "base_url": "https://example.com/v1/responses",
-            }
+            LLMConfig(
+                api_key="test-key",
+                model="test-model",
+                base_url="https://example.com/v1/responses",
+            )
         )
 
         request = provider._build_request(
@@ -532,11 +534,11 @@ class TestProviderStreamRobustness:
     async def test_openai_stream_supports_responses_events(self):
         """Streaming should parse Responses API text delta events."""
         provider = OpenAICompatibleProvider(
-            {
-                "api_key": "test-key",
-                "model": "test-model",
-                "base_url": "https://example.com/v1/responses",
-            }
+            LLMConfig(
+                api_key="test-key",
+                model="test-model",
+                base_url="https://example.com/v1/responses",
+            )
         )
 
         async def _fake_stream(*args, **kwargs):
@@ -560,11 +562,11 @@ class TestProviderStreamRobustness:
     def test_ollama_request_converts_context_with_tool_messages(self):
         """Ollama requests should normalize assistant and tool context locally."""
         provider = OllamaCompatibleProvider(
-            {
-                "api_key": "test-key",
-                "model": "gemma4:26b-a4b-it-q4_K_M",
-                "base_url": "http://localhost:11434/api/chat",
-            }
+            LLMConfig(
+                api_key="test-key",
+                model="gemma4:26b-a4b-it-q4_K_M",
+                base_url="http://localhost:11434/api/chat",
+            )
         )
 
         request = provider._build_request(
@@ -607,11 +609,11 @@ class TestProviderStreamRobustness:
     async def test_openai_stream_ignores_empty_choices_chunks(self):
         """Streaming should skip SSE chunks without choices instead of crashing."""
         provider = OpenAICompatibleProvider(
-            {
-                "api_key": "test-key",
-                "model": "test-model",
-                "base_url": "https://example.com/v1",
-            }
+            LLMConfig(
+                api_key="test-key",
+                model="test-model",
+                base_url="https://example.com/v1",
+            )
         )
 
         async def _fake_stream(*args, **kwargs):
@@ -636,11 +638,11 @@ class TestProviderStreamRobustness:
     async def test_ollama_stream_supports_json_line_format(self):
         """Ollama-compatible streaming should support Ollama JSON lines."""
         provider = OllamaCompatibleProvider(
-            {
-                "api_key": "test-key",
-                "model": "gemma4:26b-a4b-it-q4_K_M",
-                "base_url": "http://localhost:11434/api/chat",
-            }
+            LLMConfig(
+                api_key="test-key",
+                model="gemma4:26b-a4b-it-q4_K_M",
+                base_url="http://localhost:11434/api/chat",
+            )
         )
 
         async def _fake_stream(*args, **kwargs):
@@ -664,11 +666,11 @@ class TestProviderStreamRobustness:
     def test_ollama_request_normalizes_tool_call_arguments_to_objects(self):
         """Ollama requests should send tool call arguments as JSON objects, not strings."""
         provider = OllamaCompatibleProvider(
-            {
-                "api_key": "test-key",
-                "model": "gemma4:26b-a4b-it-q4_K_M",
-                "base_url": "http://localhost:11434/api/chat",
-            }
+            LLMConfig(
+                api_key="test-key",
+                model="gemma4:26b-a4b-it-q4_K_M",
+                base_url="http://localhost:11434/api/chat",
+            )
         )
 
         request = provider._build_request(

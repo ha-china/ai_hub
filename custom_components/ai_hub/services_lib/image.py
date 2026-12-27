@@ -109,6 +109,11 @@ async def load_image_from_camera(hass: HomeAssistant, entity_id: str) -> bytes:
 
         return image.content
 
+    except ServiceValidationError:
+        # Deliberate validation errors must keep their specific translation
+        # keys; ServiceValidationError subclasses HomeAssistantError, so this
+        # guard must come before the generic wrap below.
+        raise
     except (HomeAssistantError, TimeoutError) as err:
         raise ServiceValidationError(
             translation_domain=DOMAIN,

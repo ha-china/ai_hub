@@ -65,9 +65,10 @@ class AIHubConfigFlow(ConfigFlow, domain=DOMAIN):
         try:
             await validate_input(self.hass, user_input)
         except ValueError as err:
-            reason = str(err)
-            if reason in {"invalid_auth", "cannot_connect"}:
-                errors["base"] = reason
+            # validate_input raises "invalid_auth" or "cannot_connect:<detail>"
+            base = str(err).split(":", 1)[0]
+            if base in {"invalid_auth", "cannot_connect"}:
+                errors["base"] = base
             else:
                 _LOGGER.exception("Unexpected validation error: %s", err)
                 errors["base"] = "unknown"
