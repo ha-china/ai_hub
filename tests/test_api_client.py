@@ -169,43 +169,21 @@ def test_intent_config_cache_keeps_legacy_structure_support():
     assert cache.get_error_message("llm_config_error") == "配置错误"
 
 
-def test_extract_media_query_and_fallback_target_strategy():
+def test_local_intent_media_search_config_is_documentation_only():
+    """Media search execution was removed from the local handler.
+
+    The refactor (4684e83) reduced LocalIntentHandler to on/off device
+    control; media_search config in YAML is inert documentation. Ensure no
+    code path resurrects media-search execution implicitly.
+    """
     _install_homeassistant_stubs()
-    from custom_components.ai_hub.intents.handlers import LocalIntentHandler
+    import inspect
 
-    handler = LocalIntentHandler(_FakeHass(["media_player.only_one"]))
-    handler._config = {
-        "lists": {
-            "area_names": {"values": ["客厅"]},
-            "media_player_names": {"values": ["电视"]},
-        }
-    }
-    handler._local_config = {
-        "GlobalDeviceControl": {
-            "global_keywords": ["所有"],
-            "media_search": {
-                "action_keywords": ["播放", "放"],
-                "default_content_type": "music",
-                "fallback_target_strategy": "single_only",
-                "media_type_keywords": {
-                    "movie": ["电影"],
-                    "track": ["歌曲", "歌"],
-                },
-            },
-        }
-    }
+    from custom_components.ai_hub.intents import handlers
 
-    query, content_type = handler._extract_media_query(
-        "在客厅电视播放电影星际穿越",
-        handler.local_config["GlobalDeviceControl"],
-        handler.local_config["GlobalDeviceControl"]["media_search"],
-    )
-
-    assert query.endswith("星际穿越")
-    assert content_type == "movie"
-    assert handler._select_media_fallback_targets({"fallback_target_strategy": "single_only"}, []) == [
-        "media_player.only_one"
-    ]
+    source = inspect.getsource(handlers)
+    assert "_extract_media_query" not in source
+    assert "fallback_target_strategy" not in source
 
 
 def test_local_intent_handler_matches_area_scoped_all_lights_commands():
@@ -428,8 +406,9 @@ def test_local_intent_named_entity_match_requires_safe_boundaries():
         )
     )
 
-    assert handler._match_named_entities("关闭书房灯", ["light"], []) == ["light.study_light"]
-    assert handler._match_named_entities("关闭书房灯1", ["light"], []) == []
+    assert handler._match_named_entities({"name": "书房灯"}, ["light"], []) == ["light.study_light"]
+    assert handler._match_named_entities({"name": "书房灯1"}, ["light"], []) == []
+    assert handler._match_named_entities({}, ["light"], []) == []
 
 
 def test_error_message_extraction():

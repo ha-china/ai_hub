@@ -1,0 +1,10 @@
+# Ruff configuration for ai_hub (custom integration + tests).
+# Run: ruff check custom_components/ tests/
+
+target-version = "py313"
+line-length = 100
+
+[lint]
+# Keep the baseline strict-but-small: pycodestyle errors + pyflakes.
+# Catches undefined names (F821), unused imports (F401) and real syntax bugs.
+select = ["E4", "E7", "E9", "F"]
