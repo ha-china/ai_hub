@@ -35,25 +35,6 @@ generate_image:
           options:
             - "Kwai-Kolors/Kolors"
             - "black-forest-labs/FLUX.1-schnell"
-  response:
-    url:
-      name: 图片地址
-      description: 生成图片的下载地址
-    image_url:
-      name: 图片地址（别名）
-      description: 与 url 相同，便于自动化脚本使用
-    image_base64:
-      name: Base64 图片
-      description: 当 API 未返回地址时提供的 Base64 编码图片数据
-    prompt:
-      name: 提示词
-      description: 本次生成使用的提示词
-    size:
-      name: 尺寸
-      description: 本次生成使用的尺寸
-    model:
-      name: 模型
-      description: 本次生成使用的模型
 
 analyze_image:
   name: 分析图像

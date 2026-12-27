@@ -24,10 +24,11 @@ from custom_components.ai_hub.consts import (
     SERVICE_STT_TRANSCRIBE,
     SERVICE_TRANSLATE_BLUEPRINTS,
     SERVICE_TRANSLATE_COMPONENTS,
+    SUBENTRY_AI_TASK,
+    SUBENTRY_CONVERSATION,
 )
+from custom_components.ai_hub.config_resolver import resolve_entry_config
 from custom_components.ai_hub.services import (
-    _get_conversation_config,
-    _get_image_config,
     async_setup_services,
     async_unload_services,
 )
@@ -85,12 +86,17 @@ def mock_config_entry():
     return entry
 
 
-class TestGetConversationConfig:
-    """Tests for _get_conversation_config function."""
+class TestResolveConversationConfig:
+    """Tests for resolve_entry_config on the conversation subentry."""
 
     def test_get_config_from_subentry(self, mock_config_entry):
         """Test getting config from conversation subentry."""
-        chat_url, model, api_key = _get_conversation_config(mock_config_entry)
+        chat_url, model, api_key = resolve_entry_config(
+            mock_config_entry,
+            SUBENTRY_CONVERSATION,
+            (CONF_CHAT_URL, "https://api.siliconflow.cn/v1/chat/completions"),
+            (CONF_CHAT_MODEL, RECOMMENDED_CHAT_MODEL),
+        )
 
         assert chat_url == "https://api.siliconflow.cn/v1/chat/completions"
         assert model == RECOMMENDED_CHAT_MODEL
@@ -102,7 +108,12 @@ class TestGetConversationConfig:
         subentry = mock_config_entry.subentries["conversation"]
         subentry.data[CONF_CUSTOM_API_KEY] = "custom_api_key_789"
 
-        chat_url, model, api_key = _get_conversation_config(mock_config_entry)
+        _, _, api_key = resolve_entry_config(
+            mock_config_entry,
+            SUBENTRY_CONVERSATION,
+            (CONF_CHAT_URL, "https://api.siliconflow.cn/v1/chat/completions"),
+            (CONF_CHAT_MODEL, RECOMMENDED_CHAT_MODEL),
+        )
 
         assert api_key == "custom_api_key_789"
 
@@ -110,20 +121,29 @@ class TestGetConversationConfig:
         """Test getting config when no conversation subentry exists."""
         mock_config_entry.subentries = {}
 
-        chat_url, model, api_key = _get_conversation_config(mock_config_entry)
+        chat_url, model, api_key = resolve_entry_config(
+            mock_config_entry,
+            SUBENTRY_CONVERSATION,
+            (CONF_CHAT_URL, "https://api.siliconflow.cn/v1/chat/completions"),
+            (CONF_CHAT_MODEL, RECOMMENDED_CHAT_MODEL),
+        )
 
-        # Should return defaults
+        # Should fall back to the defaults
         assert chat_url is not None
         assert model == RECOMMENDED_CHAT_MODEL
         assert api_key is None
 
 
-class TestGetImageConfig:
-    """Tests for _get_image_config function."""
+class TestResolveImageConfig:
+    """Tests for resolve_entry_config on the AI task subentry."""
 
     def test_get_config_from_subentry(self, mock_config_entry):
         """Test getting config from AI task subentry."""
-        image_url, api_key = _get_image_config(mock_config_entry)
+        image_url, api_key = resolve_entry_config(
+            mock_config_entry,
+            SUBENTRY_AI_TASK,
+            (CONF_IMAGE_URL, "https://api.siliconflow.cn/v1/images/generations"),
+        )
 
         assert image_url == "https://api.siliconflow.cn/v1/images/generations"
         assert api_key == "test_api_key_12345"
@@ -134,7 +154,11 @@ class TestGetImageConfig:
         subentry = mock_config_entry.subentries["ai_task"]
         subentry.data[CONF_CUSTOM_API_KEY] = "custom_image_api_key"
 
-        image_url, api_key = _get_image_config(mock_config_entry)
+        _, api_key = resolve_entry_config(
+            mock_config_entry,
+            SUBENTRY_AI_TASK,
+            (CONF_IMAGE_URL, "https://api.siliconflow.cn/v1/images/generations"),
+        )
 
         assert api_key == "custom_image_api_key"
 
@@ -142,9 +166,13 @@ class TestGetImageConfig:
         """Test getting config when no AI task subentry exists."""
         mock_config_entry.subentries = {}
 
-        image_url, api_key = _get_image_config(mock_config_entry)
+        image_url, api_key = resolve_entry_config(
+            mock_config_entry,
+            SUBENTRY_AI_TASK,
+            (CONF_IMAGE_URL, "https://api.siliconflow.cn/v1/images/generations"),
+        )
 
-        # Should return defaults
+        # Should fall back to the defaults
         assert image_url is not None
         assert api_key is None
 
@@ -251,6 +279,8 @@ class TestServiceHandlers:
     @pytest.mark.asyncio
     async def test_analyze_image_no_api_key(self, mock_hass):
         """Test analyze image service with no API key."""
+        from homeassistant.exceptions import ServiceValidationError
+
         from custom_components.ai_hub.services import _handle_analyze_image
 
         entry = MagicMock(spec=ConfigEntry)
@@ -260,17 +290,19 @@ class TestServiceHandlers:
         mock_call = MagicMock(spec=ServiceCall)
         mock_call.data = {"image_file": "/path/to/image.jpg", "message": "Describe this"}
 
-        with patch("custom_components.ai_hub.services._get_conversation_config") as mock_config:
-            mock_config.return_value = ("url", "model", None)
+        with patch(
+            "custom_components.ai_hub.services._resolve_service_entry"
+        ) as mock_resolve:
+            mock_resolve.return_value = (mock_hass, entry)
 
-            result = await _handle_analyze_image(mock_call)
-
-            assert result["success"] is False
-            assert "API密钥未配置" in result["error"]
+            with pytest.raises(ServiceValidationError):
+                await _handle_analyze_image(mock_call)
 
     @pytest.mark.asyncio
     async def test_generate_image_no_api_key(self, mock_hass):
         """Test generate image service with no API key."""
+        from homeassistant.exceptions import ServiceValidationError
+
         from custom_components.ai_hub.services import _handle_generate_image
 
         entry = MagicMock(spec=ConfigEntry)
@@ -280,26 +312,32 @@ class TestServiceHandlers:
         mock_call = MagicMock(spec=ServiceCall)
         mock_call.data = {"prompt": "A beautiful sunset"}
 
-        with patch("custom_components.ai_hub.services._get_image_config") as mock_config:
-            mock_config.return_value = ("url", None)
+        with patch(
+            "custom_components.ai_hub.services._resolve_service_entry"
+        ) as mock_resolve:
+            mock_resolve.return_value = (mock_hass, entry)
 
-            result = await _handle_generate_image(mock_call)
-
-            assert result["success"] is False
-            assert "API密钥未配置" in result["error"]
+            with pytest.raises(ServiceValidationError):
+                await _handle_generate_image(mock_call)
 
     @pytest.mark.asyncio
     async def test_stt_transcribe_no_api_key(self, mock_hass):
         """Test STT service with no API key."""
+        from homeassistant.exceptions import ServiceValidationError
+
         from custom_components.ai_hub.services import _handle_stt_transcribe
 
         entry = MagicMock(spec=ConfigEntry)
-        entry.data = {CONF_API_KEY: ""}
+        entry.runtime_data = None
+        entry.subentries = {}
 
         mock_call = MagicMock(spec=ServiceCall)
         mock_call.data = {"file": "/path/to/audio.wav"}
 
-        result = await _handle_stt_transcribe(mock_call)
+        with patch(
+            "custom_components.ai_hub.services._resolve_service_entry"
+        ) as mock_resolve:
+            mock_resolve.return_value = (mock_hass, entry)
 
-        assert result["success"] is False
-        assert "API密钥未配置" in result["error"]
+            with pytest.raises(ServiceValidationError):
+                await _handle_stt_transcribe(mock_call)
