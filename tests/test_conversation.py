@@ -15,7 +15,7 @@ from homeassistant.helpers import llm
 
 from custom_components.ai_hub.conversation import AIHubConversationAgent
 from custom_components.ai_hub.entity import AIHubBaseLLMEntity
-from custom_components.ai_hub.const import (
+from custom_components.ai_hub.consts import (
     CONF_CHAT_MODEL,
     CONF_LLM_HASS_API,
     CONF_PROMPT,

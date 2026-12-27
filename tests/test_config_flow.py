@@ -21,7 +21,7 @@ from custom_components.ai_hub.config_flow import (
 )
 from custom_components.ai_hub.config_flow_validation import normalize_subentry_input
 from custom_components.ai_hub import _build_initial_subentries
-from custom_components.ai_hub.const import (
+from custom_components.ai_hub.consts import (
     CONF_CHAT_URL,
     CONF_CUSTOM_API_KEY,
     CONF_LLM_PROVIDER,

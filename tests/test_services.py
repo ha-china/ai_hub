@@ -11,7 +11,7 @@ pytest.importorskip("homeassistant")
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import HomeAssistant, ServiceCall
 
-from custom_components.ai_hub.const import (
+from custom_components.ai_hub.consts import (
     CONF_API_KEY,
     CONF_CHAT_MODEL,
     CONF_CHAT_URL,
