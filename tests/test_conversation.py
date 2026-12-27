@@ -293,10 +293,15 @@ class TestAIHubConversationAgent:
         ha_response.speech = {"plain": {"speech": "您想打开什么？"}}
         ha_response.error = None
         ha_response.data = {"targets": [], "success": [], "failed": []}
+        # Real ConversationResult attributes; auto-created MagicMock attrs
+        # would be truthy and count as explicit outcomes.
+        ha_response.success_results = []
+        ha_response.failed_results = []
 
         intent_handler = MagicMock()
         # Even a strict sentence match is ignored: the HA reply wins.
         intent_handler.matches_sentence_template.return_value = True
+        intent_handler.handle = AsyncMock(return_value=None)
 
         with patch(
             "homeassistant.components.conversation.async_handle_intents",
@@ -341,10 +346,15 @@ class TestAIHubConversationAgent:
         ha_response.speech = {"plain": {"speech": "您想打开什么？"}}
         ha_response.error = None
         ha_response.data = {"targets": [], "success": [], "failed": []}
+        # Real ConversationResult attributes; auto-created MagicMock attrs
+        # would be truthy and count as explicit outcomes.
+        ha_response.success_results = []
+        ha_response.failed_results = []
 
         intent_handler = MagicMock()
         # Even a strict sentence match is ignored for follow-up prompts.
         intent_handler.matches_sentence_template.return_value = True
+        intent_handler.handle = AsyncMock(return_value=None)
 
         with patch(
             "homeassistant.components.conversation.async_handle_intents",

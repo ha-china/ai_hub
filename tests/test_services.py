@@ -247,8 +247,11 @@ class TestAsyncUnloadServices:
     """Tests for async_unload_services function."""
 
     @pytest.mark.asyncio
-    async def test_unload_all_services(self, mock_hass):
+    async def test_unload_all_services(self, mock_hass, mock_config_entry):
         """Test unloading all services."""
+        # Unload only removes services that were set up (the registry guard
+        # in async_unload_services returns early otherwise).
+        await async_setup_services(mock_hass, mock_config_entry)
         await async_unload_services(mock_hass)
 
         # Verify all services were removed
@@ -264,8 +267,9 @@ class TestAsyncUnloadServices:
         assert SERVICE_TRANSLATE_BLUEPRINTS in removed_services
 
     @pytest.mark.asyncio
-    async def test_unload_services_no_old_services(self, mock_hass):
+    async def test_unload_services_no_old_services(self, mock_hass, mock_config_entry):
         """Test that old TTS services are not removed (they don't exist anymore)."""
+        await async_setup_services(mock_hass, mock_config_entry)
         await async_unload_services(mock_hass)
 
         # Verify we don't try to remove old services
