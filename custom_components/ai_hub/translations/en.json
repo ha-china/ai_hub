@@ -248,6 +248,32 @@
           "name": "Model",
           "description": "Image generation model to use"
         }
+      },
+      "response": {
+        "url": {
+          "name": "Image URL",
+          "description": "Download URL of the generated image"
+        },
+        "image_url": {
+          "name": "Image URL (alias)",
+          "description": "Same as url; convenient key for scripts and automations"
+        },
+        "image_base64": {
+          "name": "Base64 Image",
+          "description": "Base64-encoded image data when the API does not return a URL"
+        },
+        "prompt": {
+          "name": "Prompt",
+          "description": "Prompt used for this generation"
+        },
+        "size": {
+          "name": "Size",
+          "description": "Size used for this generation"
+        },
+        "model": {
+          "name": "Model",
+          "description": "Model used for this generation"
+        }
       }
     },
     "analyze_image": {

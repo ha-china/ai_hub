@@ -317,6 +317,9 @@ async def handle_generate_image(
         }
 
         payload = {"model": model, "prompt": prompt, "size": size}
+        # OpenAI-compatible image APIs default to b64_json when omitted;
+        # request a download URL so consumers always get a usable link.
+        payload["response_format"] = "url"
 
         async with aiohttp.ClientSession() as session:
             async with session.post(
@@ -338,13 +341,18 @@ async def handle_generate_image(
 
                 result = await response.json()
                 image_payload = extract_generated_image_payload(result)
-                return {
+                response = {
                     "success": True,
                     **image_payload,
                     "prompt": prompt,
                     "size": size,
                     "model": model,
                 }
+                # Convenience alias for automations/scripts: the same URL as
+                # "url", so scripts can read either key.
+                if "url" in image_payload:
+                    response["image_url"] = image_payload["url"]
+                return response
 
     except (ServiceValidationError, HomeAssistantError):
         raise

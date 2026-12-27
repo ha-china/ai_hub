@@ -617,7 +617,7 @@ class AIHubBaseLLMEntity(Entity, _AIHubEntityMixin):
             tool_call_id = ulid.ulid_now()
             _LOGGER.debug("Generated tool_call_id for tool result: %s", tool_call_id)
 
-        tool_result = content.tool_result
+        tool_result = content.result.data
         image_b64: str | None = None
         image_mime = "image/jpeg"
         tool_name = ""
