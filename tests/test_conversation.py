@@ -270,10 +270,9 @@ class TestAIHubConversationAgent:
         intent_handler.handle.assert_not_awaited()
 
     @pytest.mark.asyncio
-    async def test_query_answer_without_outcome_skips_local_sentence_fallback(self, mock_hass, mock_config_entry):
-        """Query answers without explicit outcomes deliberately skip the local
-        sentence fallback (commit 8baf449): HA query replies must not be
-        overridden by local sentence matches."""
+    async def test_query_answer_final_reply_wins_over_local_sentence(self, mock_hass, mock_config_entry):
+        """A plain HA query answer (no follow-up flag) is returned as-is; local
+        sentence matches never override it."""
         subentry = list(mock_config_entry.subentries.values())[0]
         agent = AIHubConversationAgent(mock_config_entry, subentry)
         agent.hass = mock_hass
@@ -296,7 +295,55 @@ class TestAIHubConversationAgent:
         ha_response.data = {"targets": [], "success": [], "failed": []}
 
         intent_handler = MagicMock()
-        # Even a strict sentence match is ignored for query answers.
+        # Even a strict sentence match is ignored: the HA reply wins.
+        intent_handler.matches_sentence_template.return_value = True
+
+        with patch(
+            "homeassistant.components.conversation.async_handle_intents",
+            AsyncMock(return_value=ha_response),
+        ):
+            with patch(
+                "custom_components.ai_hub.intents.get_global_intent_handler",
+                return_value=intent_handler,
+            ):
+                result = await agent._async_handle_local_and_builtin_intents(user_input, chat_log)
+
+        assert result is not None
+        assert result.response is ha_response
+        intent_handler.handle.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_follow_up_query_answer_skips_local_sentence_fallback(self, mock_hass, mock_config_entry):
+        """Follow-up prompts (continue_conversation) deliberately skip the local
+        sentence fallback (commit 8baf449) and fall through to the LLM."""
+        subentry = list(mock_config_entry.subentries.values())[0]
+        agent = AIHubConversationAgent(mock_config_entry, subentry)
+        agent.hass = mock_hass
+
+        user_input = MagicMock()
+        user_input.text = "打开书房灯"
+        user_input.language = "zh-CN"
+        user_input.conversation_id = "conv-local-sentence-1"
+
+        # The trailing question mark on the last assistant message is what
+        # makes ChatLog.continue_conversation report True.
+        chat_log = conversation.ChatLog(
+            mock_hass,
+            "conv-local-sentence-1",
+            content=[
+                conversation.UserContent(content="打开书房灯"),
+                conversation.AssistantContent(agent_id=None, content="您想打开什么？"),
+            ],
+        )
+
+        ha_response = MagicMock()
+        ha_response.response_type = conversation.intent.IntentResponseType.QUERY_ANSWER
+        ha_response.speech = {"plain": {"speech": "您想打开什么？"}}
+        ha_response.error = None
+        ha_response.data = {"targets": [], "success": [], "failed": []}
+
+        intent_handler = MagicMock()
+        # Even a strict sentence match is ignored for follow-up prompts.
         intent_handler.matches_sentence_template.return_value = True
 
         with patch(
