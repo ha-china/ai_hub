@@ -9,7 +9,6 @@ Features:
 
 from __future__ import annotations
 
-import hashlib
 import logging
 import time
 from collections.abc import AsyncGenerator
@@ -78,14 +77,6 @@ def _get_tts_cache(hass: HomeAssistant) -> TTSCache:
             ttl_seconds=TTS_CACHE_TTL
         )
     return ai_hub_data.tts_cache
-
-
-def _generate_cache_key(
-    message: str, voice: str, pitch: str, rate: str, volume: str
-) -> str:
-    """Generate cache key for TTS request."""
-    key_data = f"{message}|{voice}|{pitch}|{rate}|{volume}"
-    return hashlib.md5(key_data.encode()).hexdigest()
 
 
 def _generate_audio_bytes_sync(
@@ -252,8 +243,7 @@ class AIHubTTSEntity(TextToSpeechEntity, AIHubEntityBase):
 
         # Check cache first
         cache = _get_tts_cache(self.hass)
-        cache_key = _generate_cache_key(message, voice, pitch, rate, volume)
-        cached_audio = cache.get(cache_key)
+        cached_audio = cache.get(message, voice, pitch, rate, volume)
         if cached_audio is not None:
             _LOGGER.debug("TTS cache hit for message: %s", message[:50])
             return cached_audio
@@ -288,7 +278,7 @@ class AIHubTTSEntity(TextToSpeechEntity, AIHubEntityBase):
                 )
 
             # Store in cache
-            cache.set(cache_key, audio_bytes)
+            cache.put(message, voice, audio_bytes, pitch, rate, volume)
             _LOGGER.debug("TTS audio cached for message: %s", message[:50])
 
             return audio_bytes
@@ -317,10 +307,9 @@ class AIHubTTSEntity(TextToSpeechEntity, AIHubEntityBase):
                     if audio_bytes:
                         _LOGGER.info("Default voice retry successful")
                         # Cache the retry result as well
-                        retry_cache_key = _generate_cache_key(
-                            message, TTS_DEFAULT_VOICE, pitch, rate, volume
+                        cache.put(
+                            message, TTS_DEFAULT_VOICE, audio_bytes, pitch, rate, volume
                         )
-                        cache.set(retry_cache_key, audio_bytes)
                         return audio_bytes
                 except Exception as retry_exc:
                     _LOGGER.error("Default voice retry failed: %s", retry_exc)

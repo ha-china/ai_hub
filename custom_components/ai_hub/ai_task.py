@@ -5,13 +5,13 @@ from __future__ import annotations
 import io
 import json
 import logging
+from typing import Any
 
 import aiohttp
 from homeassistant.components import ai_task, conversation
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .consts import (

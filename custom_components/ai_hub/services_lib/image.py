@@ -109,7 +109,7 @@ async def load_image_from_camera(hass: HomeAssistant, entity_id: str) -> bytes:
 
         return image.content
 
-    except (camera.CameraEntityImageError, TimeoutError) as err:
+    except (HomeAssistantError, TimeoutError) as err:
         raise ServiceValidationError(
             translation_domain=DOMAIN,
             translation_key="image_camera_fetch_failed",

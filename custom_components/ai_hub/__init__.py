@@ -6,8 +6,6 @@ import logging
 from dataclasses import dataclass, field
 from typing import Any, TypeAlias
 
-import aiohttp
-
 try:
     from homeassistant.config_entries import ConfigEntry, ConfigSubentry
     from homeassistant.const import CONF_API_KEY, Platform
@@ -328,6 +326,8 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             RECOMMENDED_TOP_P,
             SUBENTRY_AI_TASK,
             SUBENTRY_CONVERSATION,
+            AI_HUB_CHAT_URL,
+            CONF_CHAT_URL,
             get_default_service_name,
         )
 
@@ -382,7 +382,13 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if entry.version == 2 and entry.minor_version == 1:
         # Migrate from version 2.1 to 2.2
         # Update subentry titles
-        from .consts import get_default_service_name
+        from .consts import (
+            LEGACY_AI_TASK_TITLES,
+            LEGACY_CONVERSATION_TITLES,
+            SUBENTRY_AI_TASK,
+            SUBENTRY_CONVERSATION,
+            get_default_service_name,
+        )
 
         for subentry in entry.subentries.values():
             # Update old titles to new format
@@ -390,14 +396,14 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 if subentry.title in LEGACY_CONVERSATION_TITLES:
                     hass.config_entries.async_update_subentry(
                         entry,
-                        subentry.subentry_id,
+                        subentry,
                         title=get_default_service_name("conversation", subentry.data),
                     )
             elif subentry.subentry_type == SUBENTRY_AI_TASK:
                 if subentry.title in LEGACY_AI_TASK_TITLES:
                     hass.config_entries.async_update_subentry(
                         entry,
-                        subentry.subentry_id,
+                        subentry,
                         title=get_default_service_name("ai_task", subentry.data),
                     )
 
@@ -425,7 +431,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             if subentry.title != fixed_ai_task_title:
                 hass.config_entries.async_update_subentry(
                     entry,
-                    subentry.subentry_id,
+                    subentry,
                     title=fixed_ai_task_title,
                 )
 
@@ -499,7 +505,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 title = subentry.title
             hass.config_entries.async_update_subentry(
                 entry,
-                subentry.subentry_id,
+                subentry,
                 data=new_data,
                 title=title,
             )

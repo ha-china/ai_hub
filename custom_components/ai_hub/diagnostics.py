@@ -9,10 +9,12 @@ from typing import Any
 try:
     from homeassistant.components.diagnostics import async_redact_data
     from homeassistant.config_entries import ConfigEntry
+    from homeassistant.const import __version__
     from homeassistant.core import HomeAssistant
 except ModuleNotFoundError:  # pragma: no cover - used only in lightweight test environments
     ConfigEntry = Any  # type: ignore[assignment]
     HomeAssistant = Any  # type: ignore[assignment]
+    __version__ = "unknown"
 
     def async_redact_data(data: dict[str, Any], to_redact: set[str]) -> dict[str, Any]:
         """Fallback redaction helper when Home Assistant is unavailable."""
@@ -223,9 +225,11 @@ def _get_system_info(hass: HomeAssistant) -> dict[str, Any]:
 
     return {
         "python_version": sys.version,
-        "home_assistant_version": hass.config.version,
+        "home_assistant_version": __version__,
         "timezone": str(hass.config.time_zone),
         "language": hass.config.language,
-        "units": hass.config.units.name if hass.config.units else "unknown",
+        "temperature_unit": (
+            hass.config.units.temperature_unit if hass.config.units else "unknown"
+        ),
         "timestamp": datetime.now().isoformat(),
     }

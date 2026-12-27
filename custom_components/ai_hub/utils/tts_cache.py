@@ -138,31 +138,59 @@ class TTSCache:
         self._stats = CacheStats()
         self._lock = asyncio.Lock()
 
-    def _make_key(self, text: str, voice: str) -> str:
+    def _make_key(
+        self,
+        text: str,
+        voice: str,
+        pitch: str | None = None,
+        rate: str | None = None,
+        volume: str | None = None,
+    ) -> str:
         """Create a cache key from text and voice.
 
         Args:
             text: The text to synthesize
             voice: The voice to use
+            pitch: Optional prosody pitch (e.g. "+0Hz")
+            rate: Optional prosody rate (e.g. "+0%")
+            volume: Optional prosody volume (e.g. "+0%")
 
         Returns:
             A unique cache key
         """
         # Use hash for the text to handle long strings
         text_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
-        return f"{voice}:{text_hash}"
+        key = f"{voice}:{text_hash}"
+        # Include prosody so different pitch/rate/volume never collide
+        if pitch is not None:
+            key += f":p{pitch}"
+        if rate is not None:
+            key += f":r{rate}"
+        if volume is not None:
+            key += f":v{volume}"
+        return key
 
-    def get(self, text: str, voice: str) -> bytes | None:
+    def get(
+        self,
+        text: str,
+        voice: str,
+        pitch: str | None = None,
+        rate: str | None = None,
+        volume: str | None = None,
+    ) -> bytes | None:
         """Get cached audio for the given text and voice.
 
         Args:
             text: The text that was synthesized
             voice: The voice that was used
+            pitch: Optional prosody pitch used at generation time
+            rate: Optional prosody rate used at generation time
+            volume: Optional prosody volume used at generation time
 
         Returns:
             Cached audio bytes or None if not found/expired
         """
-        key = self._make_key(text, voice)
+        key = self._make_key(text, voice, pitch, rate, volume)
 
         if key not in self._cache:
             self._stats.misses += 1
@@ -194,6 +222,9 @@ class TTSCache:
         text: str,
         voice: str,
         audio_data: bytes,
+        pitch: str | None = None,
+        rate: str | None = None,
+        volume: str | None = None,
     ) -> bool:
         """Store audio in the cache.
 
@@ -201,6 +232,9 @@ class TTSCache:
             text: The text that was synthesized
             voice: The voice that was used
             audio_data: The synthesized audio bytes
+            pitch: Optional prosody pitch used at generation time
+            rate: Optional prosody rate used at generation time
+            volume: Optional prosody volume used at generation time
 
         Returns:
             True if stored successfully, False if skipped
@@ -213,7 +247,7 @@ class TTSCache:
             )
             return False
 
-        key = self._make_key(text, voice)
+        key = self._make_key(text, voice, pitch, rate, volume)
 
         # Remove oldest entries if at capacity
         while len(self._cache) >= self._max_size:
