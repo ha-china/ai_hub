@@ -32,6 +32,6 @@ jobs:
           pip install -r requirements_test.txt
           pip install homeassistant==2026.12.2
           # Component-level deps imported through the HA import chain in tests
-          pip install hassil numpy pillow gazetteer-matcher PyTurboJPEG
+          pip install hassil numpy pillow gazetteer-matcher PyTurboJPEG edge-tts==7.4.2
       - name: Run tests
         run: python -m pytest tests/ -v --timeout=120

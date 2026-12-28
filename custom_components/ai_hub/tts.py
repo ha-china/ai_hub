@@ -65,6 +65,11 @@ _LOGGER = logging.getLogger(__name__)
 # Prosody options and quality (HA 2025.10+)
 PROSODY_OPTIONS = ['pitch', 'rate', 'volume', 'quality']
 
+# Minimum characters before flushing a buffered sentence while streaming TTS
+# input. Must not grow with the number of incoming chunks: token-by-token
+# input would otherwise buffer the whole reply and lose all streaming benefit.
+STREAM_CHUNK_MIN_LEN = 10
+
 
 def _get_tts_cache(hass: HomeAssistant) -> TTSCache:
     """Get or create TTS cache instance from hass.data."""
@@ -331,54 +336,33 @@ class AIHubTTSEntity(TextToSpeechEntity, AIHubEntityBase):
 
         separators = "\n。.，,；;！!？?、"
         buffer = ""
-        count = 0
 
         async for message in request.message_gen:
             _LOGGER.debug("Streaming TTS received: %s", message)
-            count += 1
-            min_len = 2 ** count * 10
 
             for char in message:
                 buffer += char
                 msg = buffer.strip()
-                if len(msg) >= min_len and char in separators:
-                    audio = await self._generate_stream_audio(msg, request.language, request.options)
-                    if audio:
-                        yield audio
+                if len(msg) >= STREAM_CHUNK_MIN_LEN and char in separators:
+                    yield await self._generate_stream_audio(
+                        msg, request.language, request.options
+                    )
                     buffer = ""
 
         if msg := buffer.strip():
-            audio = await self._generate_stream_audio(msg, request.language, request.options)
-            if audio:
-                yield audio
+            yield await self._generate_stream_audio(
+                msg, request.language, request.options
+            )
 
     async def _generate_stream_audio(
         self, message: str, language: str, options: dict[str, Any] | None
-    ) -> bytes | None:
-        """Generate audio for streaming."""
+    ) -> bytes:
+        """Generate audio for a streaming chunk.
+
+        Uses the same cache, retry and error-reporting path as
+        async_get_tts_audio. Failures propagate so Home Assistant reports the
+        real error instead of piping an empty stream into ffmpeg.
+        """
         if not message:
-            return None
-
-        voice = self._resolve_voice(language, options)
-        pitch = options.get('pitch', '+0Hz') if options else '+0Hz'
-        rate = options.get('rate', '+0%') if options else '+0%'
-        volume = options.get('volume', '+0%') if options else '+0%'
-
-        try:
-            audio_bytes = await self.hass.async_add_executor_job(
-                _generate_audio_bytes_sync,
-                message,
-                voice,
-                pitch,
-                rate,
-                volume,
-            )
-
-            return audio_bytes if audio_bytes else None
-
-        except edge_tts.exceptions.NoAudioReceived:
-            _LOGGER.warning("Streaming TTS received no audio: %s", message[:30])
-            return None
-        except Exception as exc:
-            _LOGGER.error("Streaming TTS failed: %s", exc)
-            return None
+            return b""
+        return await self._process_tts_audio(message, language, options or {})
